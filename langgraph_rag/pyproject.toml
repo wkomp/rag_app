@@ -1,0 +1,32 @@
+[project]
+name = "langgraph-rag"
+version = "0.1.0"
+description = "RAG application using LangGraph"
+requires-python = ">=3.10"
+
+dependencies = [
+  "numpy<2",
+  "torch==2.2.2",
+  "langgraph",
+  "langchain-ollama",
+  "langchain",
+  "langchain-community",
+  "langchain-text-splitters",
+  "chromadb",
+  "sentence-transformers",
+  "python-dotenv",
+  "ollama",
+  "beautifulsoup4",
+  "tiktoken"
+]
+
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

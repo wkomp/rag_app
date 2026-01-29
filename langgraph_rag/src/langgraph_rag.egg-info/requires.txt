@@ -1,0 +1,13 @@
+numpy<2
+torch==2.2.2
+langgraph
+langchain-ollama
+langchain
+langchain-community
+langchain-text-splitters
+chromadb
+sentence-transformers
+python-dotenv
+ollama
+beautifulsoup4
+tiktoken
