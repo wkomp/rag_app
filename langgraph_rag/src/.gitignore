@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+
+# Output files
+output/
+*.json
+*.txt
+!requirements.txt
+!example_config.json
+
+# Logs
+*.log
+logs/
+
+# Vector stores
+vectorstore/
+chroma_db/
+faiss_index/
+
+# Credentials
+credentials/
+*.pem
+*.key
+google_credentials.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Documents (if storing locally)
+documents/
+*.pdf
+*.docx

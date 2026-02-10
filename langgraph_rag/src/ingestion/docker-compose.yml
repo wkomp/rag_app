@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  ingest-api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - GOOGLE_DRIVE_CREDENTIALS=${GOOGLE_DRIVE_CREDENTIALS}
+    volumes:
+      # Mount local documents directory
+      - ./documents:/documents:ro
+      # Mount credentials
+      - ./credentials:/credentials:ro
+      # Mount output directory
+      - ./output:/output
+    restart: unless-stopped
+
+  # Optional: Vector database (ChromaDB)
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma-data:/chroma/chroma
+    environment:
+      - CHROMA_SERVER_AUTH_CREDENTIALS_PROVIDER=chromadb.auth.token.TokenAuthCredentialsProvider
+      - CHROMA_SERVER_AUTH_CREDENTIALS=your_token_here
+    restart: unless-stopped
+
+volumes:
+  chroma-data:

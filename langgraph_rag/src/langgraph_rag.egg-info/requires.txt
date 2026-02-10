@@ -3,7 +3,10 @@ torch==2.2.2
 langgraph
 langchain-ollama
 langchain
+langchain-chroma
 langchain-community
+langchain-core
+langchain-huggingface
 langchain-text-splitters
 chromadb
 sentence-transformers

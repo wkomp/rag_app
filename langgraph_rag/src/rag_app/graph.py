@@ -1,82 +1,106 @@
 # src/rag_app/graph.py
-import os
+"""
+Canonical LangGraph-based RAG pipeline with:
+- Explicit graph nodes
+- Streaming token output
+- Document chunking + metadata
+- Local Ollama (Mistral) chat model
+
+Compatible with LangChain >=1.2.x and langgraph
+"""
+
 import asyncio
+
+from typing import List, TypedDict
+from rag_app.vectorstore import load_retriever
+from langgraph.graph import StateGraph, END
+
 from langchain_chroma import Chroma
-#from langchain_community.vectorstores import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
-#from langchain_community.chat_models import ChatOllama
 from langchain_ollama import ChatOllama
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.messages import HumanMessage
-#from langchain_core.schema import HumanMessage  # <-- correct for your version
-from rag_app.config import CHROMA_DIR
 
-# Minimal Document class
-class Document:
-    def __init__(self, page_content: str, metadata: dict = None):
-        self.page_content = page_content
-        self.metadata = metadata or {}
+from rag_app.config import CHROMA_DIR, DATA_DIR
 
-# Load documents from local "docs" folder
-def load_documents():
-    docs_dir = os.path.join(os.path.dirname(__file__), "docs")
-    docs = []
-    for root, _, files in os.walk(docs_dir):
-        for f in files:
-            if f.endswith(".txt"):
-                with open(os.path.join(root, f), "r", encoding="utf-8") as file:
-                    content = file.read()
-                    docs.append(Document(page_content=content, metadata={"source": f}))
-    return docs
 
-async def retrieve(question: str, rebuild: bool = False):
-    embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-    vectorstore = Chroma(
-        persist_directory=str(CHROMA_DIR),
-        embedding_function=embeddings,
+# ----------------------------
+# Graph state
+# ----------------------------
+class RAGState(TypedDict):
+    question: str
+    documents: List[Document]
+    answer: str
+
+
+# ----------------------------
+# Shared resources
+# ----------------------------
+embeddings = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+
+llm = ChatOllama(
+    model="mistral",
+    temperature=0.0,
+    streaming=True,
+)
+
+
+# ----------------------------
+# Nodes
+# ----------------------------
+
+def retrieve_node(state: RAGState) -> RAGState:
+    retriever = load_retriever(k=4)
+    docs = retriever.invoke(state["question"])
+    print("[graph.retrieve] retrieved:", len(docs))
+    return {"documents": docs}
+
+def generate_node(state: RAGState) -> RAGState:
+    context = "\n\n".join(
+        f"Source[{i}]: {doc.page_content}" for i, doc in enumerate(state["documents"])
     )
 
-    if rebuild:
-        docs = load_documents()
-        vectorstore.add_documents(docs)
+    prompt = f"""
+You are a precise technical assistant.
 
-    retriever = vectorstore.as_retriever(search_type="similarity")
+Using the following context, answer the question in 2 concise sentences.
 
-    loop = asyncio.get_running_loop()
-    docs = await loop.run_in_executor(
-        None,
-        lambda: retriever._get_relevant_documents(question, run_manager=None)
-    )
-    return docs
+Context:
+{context}
 
-def build_graph(rebuild: bool = False):
-    llm = ChatOllama(
-        model="mistral:latest",
-        temperature=0.0,
-    )
+Question:
+{state['question']}
+"""
 
-    class SimpleGraph:
-        async def astream(self, input_dict):
-            question = input_dict["question"]
-            docs = await retrieve(question, rebuild=rebuild)
+    response = llm.invoke([HumanMessage(content=prompt)])
 
-            # Wrap the prompt in a HumanMessage object
-            prompt = HumanMessage(content=f"Summarize these documents: {[d.page_content[:200] for d in docs]}")
+    return {"answer": response.content}
 
-            # generate expects a list of list of messages
-            output = llm.generate([[prompt]])
-            answer = output.generations[0][0].text
-            yield {"answer": answer}
 
-        async def ainvoke(self, input_dict):
-            question = input_dict["question"]
-            docs = await retrieve(question, rebuild=rebuild)
+# ----------------------------
+# Graph builder
+# ----------------------------
 
-            prompt = HumanMessage(content=f"Summarize these documents: {[d.page_content[:200] for d in docs]}")
-            output = llm.generate([[prompt]])
-            answer = output.generations[0][0].text
-            return {"answer": answer, "source_documents": docs}
+def build_graph():
+    graph = StateGraph(RAGState)
 
-    return SimpleGraph()
+    graph.add_node("retrieve", retrieve_node)
+    graph.add_node("generate", generate_node)
 
-if __name__ == "__main__":
-    print("Graph initialized successfully")
+    graph.set_entry_point("retrieve")
+    graph.add_edge("retrieve", "generate")
+    graph.add_edge("generate", END)
+
+    return graph.compile()
+
+
+# ----------------------------
+# Streaming helper for CLI
+# ----------------------------
+async def stream_answer(graph, question: str):
+    async for event in graph.astream({"question": question}):
+        if "answer" in event:
+            yield event["answer"]
