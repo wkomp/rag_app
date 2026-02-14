@@ -5,21 +5,26 @@ Supports: Web URLs, Local files, Google Drive, S3, and arXiv.
 """
 
 import os
-from typing import List, Dict, Optional, Union
+from typing import List, Dict, Optional, Union, TYPE_CHECKING
 from pathlib import Path
 from dataclasses import dataclass
 from enum import Enum
 import logging
 
-from langchain_community.document_loaders import (
-    WebBaseLoader,
-    PyPDFLoader,
-    UnstructuredFileLoader,
-    DirectoryLoader,
-    ArxivLoader,
-)
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain.schema import Document
+# LAZY IMPORTS - Don't import heavy langchain modules until actually needed
+# This prevents the script from hanging on startup
+if TYPE_CHECKING:
+    from langchain_community.document_loaders import (
+        WebBaseLoader,
+        PyPDFLoader,
+        UnstructuredFileLoader,
+        DirectoryLoader,
+        ArxivLoader,
+        GoogleDriveLoader,
+        S3FileLoader,
+    )
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from langchain.schema import Document
 
 # Configure logging
 logging.basicConfig(
@@ -86,12 +91,20 @@ class DocumentIngestor:
         self.chunk_overlap = chunk_overlap
         self.encoding_name = encoding_name
         
-        # Initialize text splitter
-        self.splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
-            chunk_size=chunk_size,
-            chunk_overlap=chunk_overlap,
-            encoding_name=encoding_name,
-        )
+        # Lazy initialize text splitter (only when needed)
+        self._splitter = None
+    
+    @property
+    def splitter(self):
+        """Lazy-load text splitter only when actually needed."""
+        if self._splitter is None:
+            from langchain_text_splitters import RecursiveCharacterTextSplitter
+            self._splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+                chunk_size=self.chunk_size,
+                chunk_overlap=self.chunk_overlap,
+                encoding_name=self.encoding_name,
+            )
+        return self._splitter
         
     def add_source(self, source: DocumentSource):
         """Add a document source to the ingestion queue."""
@@ -194,9 +207,11 @@ class DocumentIngestor:
         )
         self.add_source(source)
         
-    def _load_web_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_web_documents(self, source: DocumentSource) -> List["Document"]:
         """Load documents from a web URL."""
         try:
+            from langchain_community.document_loaders import WebBaseLoader
+            
             loader = WebBaseLoader(source.location)
             docs = loader.load()
             for doc in docs:
@@ -206,10 +221,13 @@ class DocumentIngestor:
         except Exception as e:
             logger.error(f"Error loading web source {source.location}: {e}")
             return []
+            return []
             
-    def _load_local_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_local_documents(self, source: DocumentSource) -> List["Document"]:
         """Load documents from a local file."""
         try:
+            from langchain_community.document_loaders import PyPDFLoader, UnstructuredFileLoader
+            
             file_path = source.location
             file_extension = Path(file_path).suffix.lower()
             
@@ -230,9 +248,11 @@ class DocumentIngestor:
             logger.error(f"Error loading local file {source.location}: {e}")
             return []
             
-    def _load_directory_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_directory_documents(self, source: DocumentSource) -> List["Document"]:
         """Load all documents from a directory."""
         try:
+            from langchain_community.document_loaders import DirectoryLoader
+            
             glob_pattern = source.metadata.get("glob_pattern", "**/*")
             loader = DirectoryLoader(
                 source.location,
@@ -248,7 +268,7 @@ class DocumentIngestor:
             logger.error(f"Error loading directory {source.location}: {e}")
             return []
             
-    def _load_google_drive_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_google_drive_documents(self, source: DocumentSource) -> List["Document"]:
         """Load documents from Google Drive."""
         try:
             from langchain_community.document_loaders import GoogleDriveLoader
@@ -270,7 +290,7 @@ class DocumentIngestor:
             logger.error(f"Error loading Google Drive file {source.location}: {e}")
             return []
             
-    def _load_s3_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_s3_documents(self, source: DocumentSource) -> List["Document"]:
         """Load documents from S3."""
         try:
             from langchain_community.document_loaders import S3FileLoader
@@ -301,9 +321,11 @@ class DocumentIngestor:
             logger.error(f"Error loading S3 file {source.location}: {e}")
             return []
             
-    def _load_arxiv_documents(self, source: DocumentSource) -> List[Document]:
+    def _load_arxiv_documents(self, source: DocumentSource) -> List["Document"]:
         """Load documents from arXiv."""
         try:
+            from langchain_community.document_loaders import ArxivLoader
+            
             load_max_docs = source.metadata.get("load_max_docs", 1)
             loader = ArxivLoader(
                 query=source.location,
@@ -318,7 +340,7 @@ class DocumentIngestor:
             logger.error(f"Error loading arXiv paper {source.location}: {e}")
             return []
             
-    def load_documents(self) -> List[Document]:
+    def load_documents(self) -> List["Document"]:
         """Load all documents from configured sources."""
         all_docs = []
         
@@ -347,7 +369,7 @@ class DocumentIngestor:
         logger.info(f"Total documents loaded: {len(all_docs)}")
         return all_docs
         
-    def ingest_all(self) -> List[Document]:
+    def ingest_all(self) -> List["Document"]:
         """Load and split all documents."""
         docs = self.load_documents()
         
@@ -375,7 +397,7 @@ class DocumentIngestor:
 
 
 # Backward compatible function for existing code
-def load_and_split(urls: List[str] = None, chunk_size: int = 500, chunk_overlap: int = 50) -> List[Document]:
+def load_and_split(urls: List[str] = None, chunk_size: int = 500, chunk_overlap: int = 50) -> List["Document"]:
     """
     Legacy function for backward compatibility.
     
