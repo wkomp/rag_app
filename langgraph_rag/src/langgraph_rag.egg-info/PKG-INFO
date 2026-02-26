@@ -8,7 +8,10 @@ Requires-Dist: torch==2.2.2
 Requires-Dist: langgraph
 Requires-Dist: langchain-ollama
 Requires-Dist: langchain
+Requires-Dist: langchain-chroma
 Requires-Dist: langchain-community
+Requires-Dist: langchain-core
+Requires-Dist: langchain-huggingface
 Requires-Dist: langchain-text-splitters
 Requires-Dist: chromadb
 Requires-Dist: sentence-transformers

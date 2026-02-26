@@ -1,0 +1,63 @@
+{
+  "chunk_size": 500,
+  "chunk_overlap": 50,
+  "sources": [
+    {
+      "type": "web",
+      "url": "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/",
+      "metadata": {
+        "category": "AI Research",
+        "topic": "Reward Hacking"
+      }
+    },
+    {
+      "type": "web",
+      "url": "https://lilianweng.github.io/posts/2024-07-07-hallucination/",
+      "metadata": {
+        "category": "AI Research",
+        "topic": "Hallucination"
+      }
+    },
+    {
+      "type": "arxiv",
+      "id": "2103.00020",
+      "load_max_docs": 1,
+      "metadata": {
+        "category": "ML Papers",
+        "topic": "CLIP"
+      }
+    },
+    {
+      "type": "local",
+      "path": "/path/to/your/document.pdf",
+      "metadata": {
+        "category": "Internal Docs"
+      }
+    },
+    {
+      "type": "directory",
+      "path": "/path/to/your/documents/",
+      "glob": "**/*.pdf",
+      "metadata": {
+        "category": "PDF Collection"
+      }
+    },
+    {
+      "type": "s3",
+      "bucket": "my-bucket",
+      "key": "documents/research.pdf",
+      "region_name": "us-east-1",
+      "metadata": {
+        "category": "Cloud Storage"
+      }
+    },
+    {
+      "type": "google_drive",
+      "file_id": "1234567890abcdef",
+      "credentials_path": "/path/to/credentials.json",
+      "metadata": {
+        "category": "Google Drive"
+      }
+    }
+  ]
+}

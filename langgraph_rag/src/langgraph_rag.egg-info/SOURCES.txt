@@ -1,5 +1,18 @@
 README.md
 pyproject.toml
+src/ingestion/__init__.py
+src/ingestion/__main__.py
+src/ingestion/api.py
+src/ingestion/cli.py
+src/ingestion/config.py
+src/ingestion/ingest_app.py
+src/ingestion/test_import_speed.py
+src/ingestion/test_ingestion.py
+src/ingestion/utils.py
+src/ingestion/examples/__init__.py
+src/ingestion/examples/realistic_example.py
+src/ingestion/examples/simple_test.py
+src/ingestion/examples/test_ingestion_now.py
 src/langgraph_rag.egg-info/PKG-INFO
 src/langgraph_rag.egg-info/PKG-INFO 2
 src/langgraph_rag.egg-info/SOURCES 2.txt
@@ -19,5 +32,6 @@ src/rag_app/graph.py
 src/rag_app/ingest.py
 src/rag_app/main.py
 src/rag_app/rag_init_.py
+src/rag_app/rag_integration.py
 src/rag_app/sample_source.py
 src/rag_app/vectorstore.py

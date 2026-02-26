@@ -22,18 +22,19 @@ async def main_async(question: str, rebuild: bool = False):
 
 	graph = build_graph()
 
+	full_response = await graph.ainvoke({"question": question})
+
 	print("\n--- Answer ---\n")
-	async for chunk in graph.astream({"question": question}):
-		answer_text = chunk.get("answer", "")
-		print(answer_text, end="", flush=True)
+	print(full_response.get("answer", ""), end="", flush=True)
 
 	print("\n\n--- Source Documents ---\n")
-	full_response = await graph.ainvoke({"question": question})
-	source_docs = full_response.get("source_documents", [])
+	source_docs = full_response.get("documents", [])
 	if source_docs:
 		for i, doc in enumerate(source_docs, start=1):
+			src = doc.metadata.get("source", "unknown source")
 			content_preview = doc.page_content[:300].replace("\n", " ")
-			print(f"[{i}] {content_preview}...")
+			print(f"[{i}] {src}")
+			print(f"    {content_preview}...\n")
 	else:
 		print("No source documents retrieved.")
 
